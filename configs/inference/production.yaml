@@ -1,0 +1,4 @@
+model_uri: models:/pdm-hybrid-prod/Production
+threshold_24h: 0.55
+threshold_72h: 0.40
+batch_max_windows: 1000

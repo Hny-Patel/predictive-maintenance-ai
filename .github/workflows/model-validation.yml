@@ -1,0 +1,16 @@
+name: model-validation
+on:
+  pull_request:
+    paths: ["src/pdm/models/**", "src/pdm/training/**", "configs/model/**"]
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: pipx install poetry==1.8.3 && poetry install --with dev
+      - name: Smoke training run + metric gate
+        run: |
+          poetry run pdm-train --demo --output /tmp/hybrid
+          python -c "import json; m=json.load(open('/tmp/hybrid/metrics.json')); assert m['roc_auc']>=0.7, m"

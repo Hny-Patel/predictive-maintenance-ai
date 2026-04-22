@@ -1,0 +1,152 @@
+openapi: 3.0.3
+info:
+  title: Predictive Maintenance API
+  version: 0.1.0
+  description: |
+    REST API for failure-probability scoring on rotating equipment.
+    Backed by the LSTM-AE + XGBoost hybrid model registered in MLflow.
+  license:
+    name: MIT
+servers:
+  - url: http://localhost:8000
+    description: Local docker-compose
+paths:
+  /health:
+    get:
+      summary: Liveness probe
+      tags: [system]
+      responses:
+        '200':
+          description: Process alive
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HealthResponse' }
+  /ready:
+    get:
+      summary: Readiness probe
+      tags: [system]
+      responses:
+        '200': { description: Model loaded }
+        '503': { description: Model not yet loaded }
+  /v1/predict:
+    post:
+      summary: Score a single window
+      tags: [predict]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PredictRequest' }
+      responses:
+        '200':
+          description: Prediction
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PredictResponse' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
+  /v1/predict/batch:
+    post:
+      summary: Score up to 1000 windows
+      tags: [predict]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BatchPredictRequest' }
+      responses:
+        '200':
+          description: Batch predictions
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BatchPredictResponse' }
+        '400': { $ref: '#/components/responses/Problem' }
+  /metrics:
+    get:
+      summary: Prometheus metrics
+      tags: [system]
+      responses:
+        '200':
+          description: Metrics in Prometheus exposition format
+          content:
+            text/plain: {}
+components:
+  responses:
+    Problem:
+      description: RFC 7807 problem details
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+  schemas:
+    HealthResponse:
+      type: object
+      properties:
+        status: { type: string, enum: [ok] }
+        version: { type: string }
+    Window:
+      type: object
+      required: [vib_rms]
+      properties:
+        vib_rms:        { type: array, items: { type: number }, minItems: 256 }
+        vib_kurtosis:   { type: array, items: { type: number } }
+        bearing_temp:   { type: array, items: { type: number } }
+        flow:           { type: array, items: { type: number } }
+        pressure:       { type: array, items: { type: number } }
+        shaft_speed_rpm:{ type: array, items: { type: number } }
+    PredictRequest:
+      type: object
+      required: [asset_id, timestamp, window]
+      properties:
+        asset_id:  { type: string, example: IMS_T2_B1 }
+        timestamp: { type: string, format: date-time }
+        window:    { $ref: '#/components/schemas/Window' }
+    PredictResponse:
+      type: object
+      properties:
+        asset_id:                { type: string }
+        model_version:           { type: string }
+        failure_probability_24h: { type: number, minimum: 0, maximum: 1 }
+        failure_probability_72h: { type: number, minimum: 0, maximum: 1 }
+        anomaly_score:           { type: number }
+        alert_level:             { type: string, enum: [normal, info, warning, critical] }
+        explanation:
+          type: object
+          properties:
+            top_features:
+              type: array
+              items:
+                type: object
+                properties:
+                  name:         { type: string }
+                  contribution: { type: number }
+        request_id: { type: string }
+    BatchPredictRequest:
+      type: object
+      required: [asset_id, windows]
+      properties:
+        asset_id: { type: string }
+        windows:
+          type: array
+          minItems: 1
+          maxItems: 1000
+          items:
+            type: object
+            properties:
+              timestamp: { type: string, format: date-time }
+              window:    { $ref: '#/components/schemas/Window' }
+    BatchPredictResponse:
+      type: object
+      properties:
+        asset_id:    { type: string }
+        predictions:
+          type: array
+          items: { $ref: '#/components/schemas/PredictResponse' }
+    Problem:
+      type: object
+      required: [type, title, status]
+      properties:
+        type:       { type: string, format: uri }
+        title:      { type: string }
+        status:     { type: integer }
+        detail:     { type: string }
+        request_id: { type: string }

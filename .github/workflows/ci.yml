@@ -1,0 +1,25 @@
+name: ci
+on:
+  push: { branches: [main] }
+  pull_request:
+jobs:
+  lint-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11", cache: pip }
+      - name: Install Poetry
+        run: pipx install poetry==1.8.3
+      - name: Install deps
+        run: poetry install --with dev
+      - name: Lint
+        run: |
+          poetry run ruff check src tests
+          poetry run black --check src tests
+      - name: Type check
+        run: poetry run mypy src/pdm
+      - name: Unit tests + coverage gate
+        run: poetry run pytest -m "not integration" --cov=src/pdm --cov-report=xml --cov-fail-under=80
+      - uses: codecov/codecov-action@v4
+        with: { files: coverage.xml, fail_ci_if_error: false }

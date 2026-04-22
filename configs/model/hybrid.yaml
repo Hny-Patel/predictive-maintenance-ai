@@ -1,0 +1,2 @@
+ae: { timesteps: 64, latent_dim: 32, encoder_units: 64, learning_rate: 0.001, epochs: 30 }
+xgb: { n_estimators: 500, max_depth: 6, learning_rate: 0.05 }

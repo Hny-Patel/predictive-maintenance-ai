@@ -1,0 +1,7 @@
+timesteps: 64
+n_features: 1
+latent_dim: 32
+encoder_units: 64
+learning_rate: 0.001
+epochs: 30
+batch_size: 64

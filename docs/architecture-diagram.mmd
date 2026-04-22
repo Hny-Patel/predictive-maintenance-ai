@@ -1,0 +1,54 @@
+%%{init: {'theme':'neutral'}}%%
+flowchart TB
+    subgraph Edge["Edge / Plant Floor"]
+        SENS[Vibration · Temp · Pressure · Flow Sensors]
+        PI[(AVEVA PI Historian)]
+        SENS --> PI
+    end
+
+    subgraph Ingest["Ingestion & Validation"]
+        REPLAY[Replay PI Client<br/>NASA IMS + C-MAPSS]
+        WEBAPI[PI Web API Client]
+        VAL[Pandera Schema Validation]
+        PI --> WEBAPI
+        REPLAY --> VAL
+        WEBAPI --> VAL
+    end
+
+    subgraph FE["Feature Engineering"]
+        ROLL[Rolling Stats]
+        SPEC[FFT · BPFO/BPFI/BSF]
+        XCOR[Cross-Sensor Correlation]
+        LAG[Lag Features]
+        FS[(Parquet Feature Store)]
+        VAL --> ROLL & SPEC & XCOR & LAG --> FS
+    end
+
+    subgraph Train["Training & Tracking"]
+        XGB[XGBoost]
+        RF[Random Forest]
+        AE[LSTM Autoencoder]
+        HYB[Hybrid: AE-error + Spectral → XGB]
+        MLF[(MLflow Tracking + Registry)]
+        FS --> XGB & RF & AE --> HYB --> MLF
+    end
+
+    subgraph Serve["Serving"]
+        API[Flask + Gunicorn]
+        NGX[Nginx Reverse Proxy]
+        PIV[PI Vision Alert Payload]
+        MLF --> API
+        NGX --> API --> PIV
+    end
+
+    subgraph Ops["Orchestration & Monitoring"]
+        AF[Apache Airflow DAGs]
+        PROM[Prometheus]
+        GRAF[Grafana Dashboards]
+        DRIFT[Drift Monitor PSI/KL/KS]
+        AF -. nightly retrain .-> Train
+        AF -. data quality .-> VAL
+        AF -. drift .-> DRIFT
+        API --> PROM
+        DRIFT --> PROM --> GRAF
+    end

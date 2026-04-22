@@ -1,0 +1,9 @@
+version: "3.9"
+# Dev overlay: hot-reload Flask, expose source as a bind mount.
+services:
+  api:
+    command: ["python", "-m", "flask", "--app", "pdm.api.app:create_app", "run", "--host=0.0.0.0", "--port=8000", "--debug"]
+    environment:
+      FLASK_DEBUG: "1"
+      PDM_LOG_FORMAT: text
+    volumes: ["../src:/app/src"]

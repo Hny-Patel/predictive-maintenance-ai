@@ -1,0 +1,4 @@
+rolling_windows: [10, 60, 300]
+spectral_bands_hz: [[0, 100], [100, 500], [500, 2000], [2000, 5000]]
+lag_steps: [1, 5, 30]
+cross_sensor_window: 60

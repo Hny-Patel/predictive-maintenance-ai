@@ -1,0 +1,31 @@
+{
+  "title": "PDM - api_health",
+  "uid": "pdm-api_health",
+  "schemaVersion": 38,
+  "version": 1,
+  "tags": ["pdm"],
+  "timezone": "browser",
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "predict latency p95",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
+      "targets": [{"expr": "histogram_quantile(0.95, sum(rate(pdm_predict_latency_seconds_bucket[5m])) by (le))"}]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "predict requests / sec",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
+      "targets": [{"expr": "sum(rate(pdm_predict_requests_total[1m])) by (status)"}]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "feature PSI",
+      "gridPos": {"h": 8, "w": 24, "x": 0, "y": 8},
+      "targets": [{"expr": "pdm_feature_psi"}]
+    }
+  ]
+}
